@@ -1,4 +1,4 @@
-regenie 4.1.2-r1
+regenie 4.1.2-r2
 
 Purpose:
   REGENIE v4.1.2 for scalable whole-genome regression and association

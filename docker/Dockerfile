@@ -166,7 +166,7 @@ RUN set -eux; \
     rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*
 
 COPY --from=builder /opt/regenie /opt/regenie
-COPY regenie-smoke.sh /usr/local/bin/regenie-smoke
+COPY docker/regenie-smoke.sh /usr/local/bin/regenie-smoke
 
 RUN set -eux; \
     chmod 0755 /usr/local/bin/regenie-smoke; \

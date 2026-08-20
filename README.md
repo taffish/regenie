@@ -7,8 +7,8 @@ Package identity:
 - name: `regenie`
 - command: `taf-regenie`
 - kind: `tool`
-- version: `4.1.2-r1`
-- image: `ghcr.io/taffish/regenie:4.1.2-r1`
+- version: `4.1.2-r2`
+- image: `ghcr.io/taffish/regenie:4.1.2-r2`
 - license: Apache-2.0 for TAFFISH packaging
 - upstream tag: `v4.1.2`
 - upstream runtime: `v4.1.2.gz`
@@ -19,6 +19,10 @@ Package identity:
 This app builds the native REGENIE command-line program from the checksum-pinned
 upstream `v4.1.2` tag. REGENIE uses a two-step whole-genome regression approach
 for scalable genotype-phenotype association analyses.
+
+Release r2 corrects the Docker build-context path used to copy the packaging
+smoke helper. The upstream source, runtime features, CLI behavior, and scientific
+interfaces are unchanged from the v4.1.2 packaging.
 
 The build enables four upstream compile-time capabilities: OpenMP, OpenBLAS,
 Boost IOStreams gzip support, and HTSlib-backed REMETA LD-matrix output. The
