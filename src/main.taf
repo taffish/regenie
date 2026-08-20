@@ -1,0 +1,2 @@
+<taf-app:container:ghcr.io/taffish/regenie:4.1.2-r1>
+regenie ::*ARGV*::

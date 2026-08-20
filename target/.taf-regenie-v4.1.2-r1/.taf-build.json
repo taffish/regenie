@@ -1,0 +1,6 @@
+{
+  "artifact": "taf-regenie-v4.1.2-r1",
+  "schema": "taffish.build/v1",
+  "source_sha256": "37ad8ab59f0e05072a0ac4e4a783e51a8940bc5b8e7318d714868e4f1377af18",
+  "wrapper_sha256": "0d95096c26169a507be719d7b9968dd2a33a88f24162482fe1d77c84cbccc3cd"
+}
