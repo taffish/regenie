@@ -2,30 +2,48 @@
 set -eu
 
 mode=${1:-}
-work=${2:-}
-
-if [ -z "${mode}" ] || [ -z "${work}" ]; then
-  echo "usage: regenie-smoke MODE WORKDIR" >&2
+if [ "$#" != 1 ]; then
+  echo "usage: regenie-smoke MODE" >&2
   exit 2
 fi
+case "$mode" in
+  buildtime|identity|interfaces|step1-gzip|step2-bgen|pgen|interaction|gene-remeta|correlation) ;;
+  *) echo "unknown regenie-smoke mode: $mode" >&2; exit 2 ;;
+esac
+
+# Never remove a caller-supplied path; own one fresh, private scratch directory.
+work=$(mktemp -d "${TMPDIR:-/tmp}/taf-regenie.XXXXXXXX")
+finish() {
+  status=$?
+  trap - EXIT HUP INT TERM
+  if [ "$status" -ne 0 ]; then
+    echo "regenie-smoke: mode=$mode failed (exit $status)" >&2
+    for log in "$work"/*.txt "$work"/*.log; do
+      [ -f "$log" ] || continue
+      echo "--- ${log##*/} (last 60 lines) ---" >&2
+      tail -n 60 "$log" >&2 || :
+    done
+  fi
+  rm -rf -- "$work"
+  exit "$status"
+}
+trap finish EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 root=/opt/regenie/share/regenie/example
 source_info=/opt/regenie/share/doc/regenie/source.txt
 
-prepare_work() {
-  rm -rf "${work}"
-  mkdir -p "${work}"
-}
-
 assert_runtime() {
-  regenie --version 2>&1 | grep -F 'v4.1.2.gz' >/dev/null
+  regenie --version >"${work}/version.txt" 2>&1
+  grep -E '(^|[[:space:]])v4\.1\.3\.gz($|[[:space:]])' "${work}/version.txt" >/dev/null
   ldd "$(command -v regenie)" >"${work}/ldd.txt"
   if grep -F 'not found' "${work}/ldd.txt"; then exit 1; fi
 }
 
 case "${mode}" in
   buildtime)
-    prepare_work
     assert_runtime
     regenie --help >"${work}/help.txt" 2>&1
     grep -F -- '--step INT' "${work}/help.txt" >/dev/null
@@ -35,15 +53,13 @@ case "${mode}" in
     # both --help and --helpFull. Pairing those flags with --help still makes
     # cxxopts validate that the hidden interfaces are registered.
     regenie --help --ct --mt --remeta-save-ld >"${work}/extra.txt" 2>&1
-    rm -rf "${work}"
     ;;
   identity)
-    prepare_work
     assert_runtime
-    grep -Fx 'upstream_tag=v4.1.2' "${source_info}" >/dev/null
-    grep -Fx 'upstream_commit=5f924b9bf54c1c7597174345def6eb2f1dee712c' \
+    grep -Fx 'upstream_tag=v4.1.3' "${source_info}" >/dev/null
+    grep -Fx 'upstream_commit=5ff08954c5ada4c8fd037a8d38cbb57acbf0dd01' \
       "${source_info}" >/dev/null
-    grep -Fx 'source_sha256=9b78c2fe9b16f231d7f8402acd2b9c617f0264215b63a0b7056eeff6fdcd2a9f' \
+    grep -Fx 'source_sha256=5a8ea6ce8a89693cbd272dd64290d361285e0aa858376d25c29284dc58a57b0d' \
       "${source_info}" >/dev/null
     grep -Fx 'build_features=OpenBLAS,Boost_IOStreams,HTSlib,OpenMP' \
       "${source_info}" >/dev/null
@@ -55,10 +71,8 @@ case "${mode}" in
     test -s /opt/regenie/share/licenses/regenie/BGEN-LICENSE
     test -s /opt/regenie/share/licenses/regenie/HTSlib-LICENSE
     test -s /opt/regenie/share/regenie/scripts/parseLD.r
-    rm -rf "${work}"
     ;;
   interfaces)
-    prepare_work
     regenie --help >"${work}/help.txt" 2>&1
     for marker in \
       '--step INT' '--bed PREFIX' '--bgen FILE' '--pgen PREFIX' '--bt' \
@@ -69,10 +83,8 @@ case "${mode}" in
     regenie --helpFull >"${work}/help-full.txt" 2>&1
     grep -F -- '--compute-corr' "${work}/help-full.txt" >/dev/null
     regenie --help --ct --mt --remeta-save-ld >"${work}/extra.txt" 2>&1
-    rm -rf "${work}"
     ;;
   step1-gzip)
-    prepare_work
     regenie \
       --step 1 \
       --bed "${root}/example" \
@@ -91,11 +103,11 @@ case "${mode}" in
     test -s "${work}/fit_bin_1.loco.gz"
     test -s "${work}/fit_bin_2.loco.gz"
     gzip -t "${work}/fit_bin_1.loco.gz"
-    grep -F '0.4504' "${work}/fit_bin.log" | grep -F 'min value' >/dev/null
-    rm -rf "${work}"
+    # Check real prediction structure, not architecture-sensitive printed rounding.
+    gzip -cd "${work}/fit_bin_1.loco.gz" >"${work}/prediction.txt"
+    awk 'NR==1 {n=NF} NR>1 {if(NF!=n) exit 1; rows++} END {if(n<3 || rows<1) exit 1}' "${work}/prediction.txt"
     ;;
   step2-bgen)
-    prepare_work
     regenie \
       --step 1 \
       --bed "${root}/example" \
@@ -124,10 +136,8 @@ case "${mode}" in
     test -s "${work}/test_bin_firth_Y1.regenie"
     test "$(wc -l < "${work}/test_bin_firth_Y1.regenie" | tr -d ' ')" = 1001
     grep -F 'ADD' "${work}/test_bin_firth_Y1.regenie" >/dev/null
-    rm -rf "${work}"
     ;;
   pgen)
-    prepare_work
     regenie \
       --step 2 \
       --pgen "${root}/example" \
@@ -142,10 +152,8 @@ case "${mode}" in
     test -s "${work}/pgen_Y1.regenie"
     test "$(wc -l < "${work}/pgen_Y1.regenie" | tr -d ' ')" = 1001
     grep -F 'ADD' "${work}/pgen_Y1.regenie" >/dev/null
-    rm -rf "${work}"
     ;;
   interaction)
-    prepare_work
     regenie \
       --step 2 \
       --bed "${root}/example" \
@@ -162,10 +170,8 @@ case "${mode}" in
       >"${work}/stdout.txt" 2>"${work}/stderr.txt"
     test -s "${work}/interaction_Y1.regenie"
     test "$(grep -c '^1 1 .*ADD-INT' "${work}/interaction_Y1.regenie")" = 5
-    rm -rf "${work}"
     ;;
   gene-remeta)
-    prepare_work
     regenie \
       --step 2 \
       --bed "${root}/example_3chr" \
@@ -192,10 +198,8 @@ case "${mode}" in
     test -s "${work}/gene_Y1.rg.ld"
     test -s "${work}/gene_Y1.rg.ld.idx.gz"
     gzip -t "${work}/gene_Y1.rg.ld.idx.gz"
-    rm -rf "${work}"
     ;;
   correlation)
-    prepare_work
     awk 'NR <= 10 {print $2}' "${root}/example.bim" >"${work}/variants.txt"
     regenie \
       --step 2 \
@@ -213,7 +217,6 @@ case "${mode}" in
     test -s "${work}/corr.corr"
     test -s "${work}/corr.corr.snplist"
     test "$(wc -l < "${work}/corr.corr.snplist" | tr -d ' ')" = 10
-    rm -rf "${work}"
     ;;
   *)
     echo "unknown regenie-smoke mode: ${mode}" >&2

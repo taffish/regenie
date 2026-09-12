@@ -1,10 +1,11 @@
-FROM debian:12-slim AS builder
+FROM debian:12-slim@sha256:88200866dfff7ea7f5cbcb6ec7c8a701889efe6fe859fe64d6990e4b07ea4171 AS builder
 
 ENV DEBIAN_FRONTEND=noninteractive
-ARG REGENIE_VERSION=4.1.2
-ARG REGENIE_TAG=v4.1.2
-ARG REGENIE_COMMIT=5f924b9bf54c1c7597174345def6eb2f1dee712c
-ARG REGENIE_SHA256=9b78c2fe9b16f231d7f8402acd2b9c617f0264215b63a0b7056eeff6fdcd2a9f
+ARG REGENIE_VERSION=4.1.3
+ARG REGENIE_TAG=v4.1.3
+ARG REGENIE_COMMIT=5ff08954c5ada4c8fd037a8d38cbb57acbf0dd01
+ARG REGENIE_SHA256=5a8ea6ce8a89693cbd272dd64290d361285e0aa858376d25c29284dc58a57b0d
+ARG BUILD_JOBS=2
 ARG BGEN_VERSION=1.1.7
 ARG BGEN_SHA256=6476b077af6c8e98e85fd7e09f58cb3fdf143ff91850c984248fd4dc2d74a8c3
 ARG HTSLIB_VERSION=1.18
@@ -60,7 +61,7 @@ RUN set -eux; \
     grep -F 'std::ios::streampos origin' src/View.cpp >/dev/null; \
     sed -i 's/std::ios::streampos origin/std::streampos origin/' src/View.cpp; \
     python3 waf configure; \
-    python3 waf -j"$(nproc)"; \
+    python3 waf -j"${BUILD_JOBS}"; \
     test -s build/libbgen.a
 
 RUN set -eux; \
@@ -72,7 +73,7 @@ RUN set -eux; \
     tar -xjf htslib.tar.bz2 -C htslib-src --strip-components=1; \
     cd htslib-src; \
     ./configure --prefix=/usr/local --disable-plugins; \
-    make -j"$(nproc)"; \
+    make -j"${BUILD_JOBS}"; \
     make install; \
     test -s /usr/local/lib/libhts.a
 
@@ -83,7 +84,7 @@ RUN set -eux; \
     cd regenie-src; \
     build_jobs=1; \
     if [ -n "${BUILDARCH}" ] && [ "${BUILDARCH}" = "${TARGETARCH}" ]; then \
-      build_jobs="$(nproc)"; \
+      build_jobs="${BUILD_JOBS}"; \
     fi; \
     BGEN_PATH=/tmp/regenie-build/bgen-src \
     HAS_BOOST_IOSTREAM=1 \
@@ -101,6 +102,7 @@ RUN set -eux; \
       /opt/regenie/share/licenses/regenie \
       /opt/regenie/share/regenie/scripts; \
     cp README.md RELEASE_LOG.md VERSION /opt/regenie/share/doc/regenie/; \
+    cp ../regenie.tar.gz /opt/regenie/share/licenses/regenie/regenie-source.tar.gz; \
     cp LICENSE /opt/regenie/share/licenses/regenie/REGENIE-LICENSE; \
     cp external_libs/LBFGSpp/LICENSE.md /opt/regenie/share/licenses/regenie/LBFGSpp-LICENSE; \
     cp external_libs/cxxopts/LICENSE /opt/regenie/share/licenses/regenie/cxxopts-LICENSE; \
@@ -132,7 +134,7 @@ RUN set -eux; \
       "runtime_binary_sha256=${binary_sha}" \
       > /opt/regenie/share/doc/regenie/source.txt
 
-FROM debian:12-slim
+FROM debian:12-slim@sha256:88200866dfff7ea7f5cbcb6ec7c8a701889efe6fe859fe64d6990e4b07ea4171
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -162,7 +164,7 @@ RUN set -eux; \
     mkdir -p /opt/regenie/share/provenance; \
     dpkg-query -W -f='${Package}\t${Version}\t${Installed-Size}\n' \
       > /opt/regenie/share/provenance/debian-packages.tsv; \
-    rm -rf /usr/share/doc/* /usr/share/man/* /usr/share/locale/*; \
+    rm -rf /usr/share/man/* /usr/share/locale/*; \
     rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*
 
 COPY --from=builder /opt/regenie /opt/regenie
@@ -171,7 +173,7 @@ COPY docker/regenie-smoke.sh /usr/local/bin/regenie-smoke
 RUN set -eux; \
     chmod 0755 /usr/local/bin/regenie-smoke; \
     ln -s /opt/regenie/bin/regenie /usr/local/bin/regenie; \
-    regenie-smoke buildtime /tmp/taf-regenie-buildtime
+    regenie-smoke buildtime
 
 ENV TAFFISH_ENV=TAFFISH
 ENV TAFFISH_NAME=regenie
