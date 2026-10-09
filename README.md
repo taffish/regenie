@@ -1,35 +1,35 @@
 # regenie
 
-`regenie` packages REGENIE v4.1.3 for TAFFISH.
+`regenie` packages REGENIE v4.1.3.1 for TAFFISH.
 
 Package identity:
 
 - name: `regenie`
 - command: `taf-regenie`
 - kind: `tool`
-- version: `4.1.3-r1`
-- image: `ghcr.io/taffish/regenie:4.1.3-r1`
+- version: `4.1.3.1-r1`
+- image: `ghcr.io/taffish/regenie:4.1.3.1-r1`
 - license: Apache-2.0 for TAFFISH packaging
-- upstream tag: `v4.1.3`
-- upstream runtime: `v4.1.3.gz`
+- upstream tag: `v4.1.3.1`
+- upstream runtime: `v4.1.3.1.gz`
 - upstream: <https://rgcgithub.github.io/regenie/>
 
 ## What This App Packages
 
 This app builds the native REGENIE command-line program from the checksum-pinned
-upstream `v4.1.3` tag. REGENIE uses a two-step whole-genome regression approach
+upstream `v4.1.3.1` tag. REGENIE uses a two-step whole-genome regression approach
 for scalable genotype-phenotype association analyses.
 
-Upstream 4.1.3 fixes logistic/Firth numerical stability, zero-variance SKAT
-handling and Cox/HTP score orientation. It now rejects `--t2e` combined with
-`--interaction`. See [release notes](release.md) and the
-[official comparison](https://github.com/rgcgithub/regenie/compare/v4.1.2...v4.1.3).
-TAFFISH does not modify REGENIE's statistical source or promise identical
-statistics across these upstream versions.
+Upstream 4.1.3.1 changes build rules only: macOS helper libraries no longer
+force x86_64 flags on ARM, and Fortran library builds correctly default to
+gfortran while respecting an explicitly selected compiler. The
+[official comparison](https://github.com/rgcgithub/regenie/compare/v4.1.3...v4.1.3.1)
+contains no statistical algorithm changes. TAFFISH does not modify REGENIE's
+statistical source; the Linux build profile remains unchanged.
 
 The build enables four upstream compile-time capabilities: OpenMP, OpenBLAS,
 Boost IOStreams gzip support, and HTSlib-backed REMETA LD-matrix output. The
-container therefore reports `v4.1.3.gz`; the `.gz` suffix is upstream's marker
+container therefore reports `v4.1.3.1.gz`; the `.gz` suffix is upstream's marker
 for a gzip-enabled build, not a different REGENIE release.
 
 ## Scope
@@ -76,7 +76,7 @@ tools and are not hidden runtime dependencies of this app.
 ## Installation
 
 ```sh
-taf install regenie 4.1.3-r1
+taf install regenie 4.1.3.1-r1
 ```
 
 ## Usage
@@ -218,7 +218,7 @@ No database, reference genome, or cohort is downloaded at runtime. The upstream
 small example dataset is included only for smoke tests and learning; it is not a
 scientific reference resource.
 
-Resource classification was repeated for 4.1.3: genotype/phenotype/covariate
+Resource classification was repeated for 4.1.3.1: genotype/phenotype/covariate
 tables, annotations and prediction lists are project-specific inputs or derived
 outputs. REGENIE has no model/database downloader, resource catalog or implicit
 pretrained-model fallback. `--pred` consumes study-derived Step 1 predictions;
@@ -238,7 +238,7 @@ count, and whether `--lowmem` is used.
 Upstream provides a native command-line program, documentation site, source
 scripts, and links to separate command-line projects such as REMETA. It has no
 official GUI, browser service, desktop entry point, package GUI extra, or plugin
-runtime to expose here. We examined 4.1.3 CMake install targets, the official
+runtime to expose here. We examined 4.1.3.1 CMake install targets, the official
 installation/options pages and the scripts tree: CMake installs only `regenie`.
 The optional `scripts/rplot` is an Rscript batch LO(V)O plot post-processor,
 not a GUI entry point and not called by the REGENIE executable. It can be run
@@ -266,12 +266,12 @@ a hidden call made by `regenie`.
 
 - upstream repository: <https://github.com/rgcgithub/regenie>
 - upstream documentation: <https://rgcgithub.github.io/regenie/>
-- upstream tag: `v4.1.3`
-- upstream commit: `5ff08954c5ada4c8fd037a8d38cbb57acbf0dd01`
+- upstream tag: `v4.1.3.1`
+- upstream commit: `65ec67f7382bb8c869ced0e7f1ca0857e7484225`
 - source archive:
-  `https://github.com/rgcgithub/regenie/archive/refs/tags/v4.1.3.tar.gz`
+  `https://github.com/rgcgithub/regenie/archive/refs/tags/v4.1.3.1.tar.gz`
 - source SHA256:
-  `5a8ea6ce8a89693cbd272dd64290d361285e0aa858376d25c29284dc58a57b0d`
+  `8dacc5b854f73544de0f53219397be92ae85cc5649dd80b1573df9357c3b8bf5`
 - BGEN 1.1.7 source SHA256:
   `6476b077af6c8e98e85fd7e09f58cb3fdf143ff91850c984248fd4dc2d74a8c3`
 - HTSlib 1.18 source SHA256:
@@ -283,7 +283,7 @@ in `src/View.cpp` (`std::ios::streampos` to the standard `std::streampos`). It
 does not change BGEN data handling or REGENIE analysis logic and is recorded in
 the image provenance file.
 
-`v4.1.3` is an upstream Git tag. Upstream's GitHub Releases page may still
+`v4.1.3.1` is an upstream Git tag. Upstream's GitHub Releases page may still
 identify an older release object, so tag watching and the immutable tag archive
 are used for this package's source identity.
 
@@ -298,29 +298,57 @@ Independent fresh-container smoke cases cover:
 - PGEN input, interaction testing, and LD/correlation output
 - gene-based SKAT/HTP output and HTSlib-backed REMETA LD matrices
 
-The 4.1.3-r1 candidate passed 189 individual offline exact checks, 90 ordinary
-user wrapper checks and five injected-failure/log-cleanup checks. Docker and
-Podman were each tested with ordinary and readonly image roots on native
-arm64 and amd64; native amd64 Apptainer used an actual readonly SIF generated
-from the same candidate OCI image. Real wrapper tests include host outputs,
-readonly cohort/prediction binds, Step 1 to Step 2 reuse, paths with spaces,
-invalid inputs and the upstream 4.1.3 time-to-event/interaction rejection.
+The 4.1.3.1-r1 candidate passed 154 exact offline checks (combined existence,
+13 individual executable probes and eight independent manifest tests on each
+of seven backend/rootfs axes), 72 ordinary-user wrapper checks and 20 injected
+failure checks. Native arm64 Docker and native amd64 Docker/Podman were tested
+with normal and readonly roots. Native amd64 Apptainer used a real readonly SIF
+created from the same candidate OCI content. Wrapper checks cover actual host
+outputs, readonly cohort/prediction binds, Step 1 to Step 2 reuse, paths with
+spaces, invalid inputs and the upstream time-to-event/interaction restriction.
+Fault injection verifies the precise failing stage, original exit 42, visible
+bounded logs, absence of false success and private scratch cleanup.
 
-Both native-platform and backend evidence axes passed. The arm64/Apptainer
-combination is **not separately validated**, not claimed as a tested matrix
-cell; no known architecture-specific backend coupling was found. No backend
-exception is used. Subsequent Action/GHCR/Index results are release-stage
-evidence, not pre-publication results.
+Both native-platform and backend evidence axes passed; no backend exception is
+used. The arm64/Podman and arm64/Apptainer combinations are **not separately
+validated**, not claimed as tested matrix cells. Portable CPU execution and
+identical readonly project-input semantics revealed no architecture-specific
+backend coupling. Real failures after publication require an immutable
+successor; Action/GHCR/Index results are not pre-publication evidence.
 
-Final Docker image sizes are 167,843,079 bytes (arm64) and 167,445,062 bytes
-(amd64). Runtime contents are about 17 MiB under `/opt/regenie`, including the
-retained original source/notice archive; compiler, development sysroot and
-build caches remain outside the final stage. Necessary runtime libraries and
-copyright notices are retained. No additional material safe slimming was found.
+Final Docker image sizes are 167,843,997 bytes (arm64) and 167,445,980 bytes
+(amd64). Runtime contents occupy about 17–18 MiB under `/opt/regenie`, including
+the retained original source/notice archive. Compiler, development sysroot and
+build caches remain outside the final stage; apt lists are empty. Necessary
+runtime libraries and copyright notices are retained. No additional material
+safe slimming was found.
 
 These tiny fixtures validate packaging and representative execution paths. They
 do not replace cohort-specific QC, statistical validation, power/calibration
 assessment, or production-scale resource testing.
+
+## Development and Release Checks
+
+From the repository root (the canonical Action also uses `context: .`):
+
+```sh
+taf check
+docker build -f docker/Dockerfile -t ghcr.io/taffish/regenie:4.1.3.1-r1 .
+taf build
+target/taf-regenie-v4.1.3.1-r1 --help
+TAFFISH_CONTAINER_BACKEND=docker target/taf-regenie-v4.1.3.1-r1 -- --version
+TAFFISH_CONTAINER_BACKEND=podman target/taf-regenie-v4.1.3.1-r1 -- --version
+TAFFISH_CONTAINER_BACKEND=apptainer target/taf-regenie-v4.1.3.1-r1 -- --version
+taf publish --build --release --dry-run
+```
+
+Each backend must first have the current architecture-matched candidate image
+or SIF available. Run `tests/smoke-diagnostics.sh` through `sh -s` inside an
+offline readonly candidate container with writable `/tmp`; it injects five
+errors and checks stage, exit 42, bounded logs and scratch cleanup. Full exact
+manifest tests and actual wrapper binds are separate gates, not replaced by
+the version examples. Keep the generated Action unmodified. After validation,
+archive/remove generated target artifacts, retaining only `target/.gitkeep`.
 
 ## License and Citation
 

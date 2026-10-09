@@ -13,11 +13,12 @@ esac
 
 # Never remove a caller-supplied path; own one fresh, private scratch directory.
 work=$(mktemp -d "${TMPDIR:-/tmp}/taf-regenie.XXXXXXXX")
+stage=$mode
 finish() {
   status=$?
   trap - EXIT HUP INT TERM
   if [ "$status" -ne 0 ]; then
-    echo "regenie-smoke: mode=$mode failed (exit $status)" >&2
+    echo "regenie-smoke: mode=$mode stage=$stage failed (exit $status)" >&2
     for log in "$work"/*.txt "$work"/*.log; do
       [ -f "$log" ] || continue
       echo "--- ${log##*/} (last 60 lines) ---" >&2
@@ -36,8 +37,10 @@ root=/opt/regenie/share/regenie/example
 source_info=/opt/regenie/share/doc/regenie/source.txt
 
 assert_runtime() {
+  stage=runtime-version
   regenie --version >"${work}/version.txt" 2>&1
-  grep -E '(^|[[:space:]])v4\.1\.3\.gz($|[[:space:]])' "${work}/version.txt" >/dev/null
+  grep -E '(^|[[:space:]])v4\.1\.3\.1\.gz($|[[:space:]])' "${work}/version.txt" >/dev/null
+  stage=runtime-linkage
   ldd "$(command -v regenie)" >"${work}/ldd.txt"
   if grep -F 'not found' "${work}/ldd.txt"; then exit 1; fi
 }
@@ -45,6 +48,7 @@ assert_runtime() {
 case "${mode}" in
   buildtime)
     assert_runtime
+    stage=buildtime-help
     regenie --help >"${work}/help.txt" 2>&1
     grep -F -- '--step INT' "${work}/help.txt" >/dev/null
     grep -F -- '--bgen FILE' "${work}/help.txt" >/dev/null
@@ -56,10 +60,11 @@ case "${mode}" in
     ;;
   identity)
     assert_runtime
-    grep -Fx 'upstream_tag=v4.1.3' "${source_info}" >/dev/null
-    grep -Fx 'upstream_commit=5ff08954c5ada4c8fd037a8d38cbb57acbf0dd01' \
+    stage=source-identity
+    grep -Fx 'upstream_tag=v4.1.3.1' "${source_info}" >/dev/null
+    grep -Fx 'upstream_commit=65ec67f7382bb8c869ced0e7f1ca0857e7484225' \
       "${source_info}" >/dev/null
-    grep -Fx 'source_sha256=5a8ea6ce8a89693cbd272dd64290d361285e0aa858376d25c29284dc58a57b0d' \
+    grep -Fx 'source_sha256=8dacc5b854f73544de0f53219397be92ae85cc5649dd80b1573df9357c3b8bf5' \
       "${source_info}" >/dev/null
     grep -Fx 'build_features=OpenBLAS,Boost_IOStreams,HTSlib,OpenMP' \
       "${source_info}" >/dev/null
@@ -108,6 +113,7 @@ case "${mode}" in
     awk 'NR==1 {n=NF} NR>1 {if(NF!=n) exit 1; rows++} END {if(n<3 || rows<1) exit 1}' "${work}/prediction.txt"
     ;;
   step2-bgen)
+    stage=step2-bgen-step1
     regenie \
       --step 1 \
       --bed "${root}/example" \
@@ -121,6 +127,7 @@ case "${mode}" in
       --lowmem-prefix "${work}/tmp_rg" \
       --out "${work}/fit_bin" \
       >"${work}/step1.stdout.txt" 2>"${work}/step1.stderr.txt"
+    stage=step2-bgen-step2
     regenie \
       --step 2 \
       --bgen "${root}/example.bgen" \
@@ -223,3 +230,4 @@ case "${mode}" in
     exit 2
     ;;
 esac
+printf '%s\n' "regenie-smoke: mode=$mode PASS"

@@ -1,4 +1,4 @@
-regenie 4.1.3-r1
+regenie 4.1.3.1-r1
 
 Purpose:
   Fit whole-genome predictions (Step 1), then test genotype associations
@@ -41,7 +41,7 @@ Key options:
   --lowmem           Spill Step 1 predictions to disk; provide writable scratch.
   --gz               Write supported outputs compressed; .gz inputs auto-detected.
   --ignore-pred      Skip Step 1 adjustment only when scientifically intended.
-  --t2e              Survival analysis; cannot combine with --interaction in 4.1.3.
+  --t2e              Survival analysis; cannot combine with --interaction.
 
 Key outputs:
   Step 1: PREFIX.log, PREFIX_pred.list, phenotype .loco[.gz] predictions.
@@ -84,5 +84,5 @@ More help:
 
 Wrapper options:
   taf-regenie --help       This usage help.
-  taf-regenie --version    Wrapper identity (upstream reports v4.1.3.gz).
+  taf-regenie --version    Wrapper identity (upstream reports v4.1.3.1.gz).
   taf-regenie --compile    Generated shell; does not run the analysis.
